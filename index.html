@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kilat Bersih Laundry — Nota Digital</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --accent: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      font-size: 14px;
+    }
+    input, select {
+      background: #0f172a;
+      color: var(--text);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-wa {
+      background: var(--accent);
+      color: #052e16;
+    }
+    .btn-png {
+      background: #334155;
+      color: var(--text);
+    }
+    .btn-pdf {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    #nota {
+      background: linear-gradient(160deg, #059669, #065f46);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .nota-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px dashed rgba(255,255,255,0.45);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .nota-title { font-size: 18px; font-weight: 800; }
+    .nota-sub { font-size: 12px; opacity: 0.9; }
+    .nota-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 6px 0;
+      font-size: 14px;
+    }
+    .nota-total {
+      border-top: 1px dashed rgba(255,255,255,0.45);
+      margin-top: 12px;
+      padding-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    #statusMsg {
+      font-size: 13px;
+      color: #a7f3d0;
+      min-height: 18px;
+    }
+    #previewBox {
+      display: none;
+      text-align: center;
+    }
+    #previewImg {
+      max-width: 100%;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div>
+        <label for="nama">Nama Pelanggan</label>
+        <input id="nama" type="text" placeholder="Contoh: Budi" />
+      </div>
+      <div>
+        <label for="wa">No. WA Pelanggan (opsional, format 628...)</label>
+        <input id="wa" type="tel" placeholder="6281234567890" />
+      </div>
+      <div class="row">
+        <div>
+          <label for="paket">Paket</label>
+          <select id="paket">
+            <option>Cuci Komplit</option>
+            <option>Cuci Kering Lipat</option>
+            <option>Setrika Saja</option>
+          </select>
+        </div>
+        <div>
+          <label for="status">Status Pembayaran</label>
+          <select id="status">
+            <option>Belum Lunas</option>
+            <option>Lunas</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="berat">Berat (kg)</label>
+          <input id="berat" type="number" step="0.1" min="0" value="3.5" />
+        </div>
+        <div>
+          <label for="tarif">Tarif / kg (Rp)</label>
+          <input id="tarif" type="number" step="500" min="0" value="10000" />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btnWA" class="btn-wa" type="button">Share WA</button>
+        <button id="btnPNG" class="btn-png" type="button">PNG</button>
+        <button id="btnPDF" class="btn-pdf" type="button">PDF</button>
+      </div>
+      <div id="statusMsg"></div>
+    </div>
+
+    <div id="nota">
+      <div class="nota-head">
+        <div>
+          <div class="nota-title">Kilat Bersih Laundry</div>
+          <div class="nota-sub" id="tglNota"></div>
+        </div>
+        <div id="outStatus" style="font-weight:700;font-size:13px;">Belum Lunas</div>
+      </div>
+      <div class="nota-row"><span>Pelanggan</span><strong id="outNama">-</strong></div>
+      <div class="nota-row"><span>Paket</span><strong id="outPaket">Cuci Komplit</strong></div>
+      <div class="nota-row"><span>Berat</span><strong id="outBerat">3.5 kg</strong></div>
+      <div class="nota-row"><span>Tarif</span><strong id="outTarif">Rp 10.000</strong></div>
+      <div class="nota-total"><span>Total</span><span id="outTotal">Rp 35.000</span></div>
+    </div>
+
+    <div id="previewBox" class="card">
+      <div style="font-size:13px;color:#cbd5e1;">
+        Tekan lama gambar di bawah lalu pilih <b>Simpan ke Foto / Download</b>:
+      </div>
+      <img id="previewImg" alt="Preview Nota" />
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const rupiah = (n) => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+
+    function setTanggal() {
+      const now = new Date();
+      $("tglNota").textContent = now.toLocaleString("id-ID", {
+        day: "2-digit", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function getData() {
+      const nama = $("nama").value.trim() || "-";
+      const wa = $("wa").value.replace(/\D/g, "");
+      const paket = $("paket").value;
+      const status = $("status").value;
+      const berat = parseFloat($("berat").value) || 0;
+      const tarif = parseFloat($("tarif").value) || 0;
+      const total = berat * tarif;
+      return { nama, wa, paket, status, berat, tarif, total };
+    }
+
+    function render() {
+      const d = getData();
+      $("outNama").textContent = d.nama;
+      $("outPaket").textContent = d.paket;
+      $("outStatus").textContent = d.status;
+      $("outBerat").textContent = d.berat + " kg";
+      $("outTarif").textContent = rupiah(d.tarif);
+      $("outTotal").textContent = rupiah(d.total);
+    }
+
+    async function buatCanvasNota() {
+      setTanggal();
+      return html2canvas($("nota"), {
+        scale: 2,
+        backgroundColor: null,
+        useCORS: true
+      });
+    }
+
+    function tampilkanPreview(blob) {
+      const url = URL.createObjectURL(blob);
+      $("previewImg").src = url;
+      $("previewBox").style.display = "block";
+    }
+
+    function namaFile(ext) {
+      const slug = ($("nama").value.trim() || "pelanggan")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-");
+      return `nota-${slug}.${ext}`;
+    }
+
+    $("btnWA").addEventListener("click", async () => {
+      const d = getData();
+      const teks =
+        `*Kilat Bersih Laundry*\n` +
+        `Pelanggan: ${d.nama}\n` +
+        `Paket: ${d.paket}\n` +
+        `Berat: ${d.berat} kg\n` +
+        `Tarif: ${rupiah(d.tarif)}/kg\n` +
+        `Total: *${rupiah(d.total)}*\n` +
+        `Status: ${d.status}`;
+
+      try {
+        $("statusMsg").textContent = "Menyiapkan gambar nota...";
+        const canvas = await buatCanvasNota();
+        const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+        tampilkanPreview(blob);
+
+        const file = new File([blob], namaFile("png"), { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "Nota Kilat Bersih Laundry",
+            text: teks,
+            files: [file]
+          });
+          $("statusMsg").textContent = "Pilih WhatsApp di menu share.";
+          return;
+        }
+      } catch (_) {}
+
+      const waUrl = d.wa
+        ? `https://wa.me/${d.wa}?text=${encodeURIComponent(teks)}`
+        : `https://wa.me/?text=${encodeURIComponent(teks)}`;
+      window.open(waUrl, "_blank");
+      $("statusMsg").textContent = "Browser tidak dukung share gambar langsung—teks WA dibuka.";
+    });
+
+    $("btnPNG").addEventListener("click", async () => {
+      try {
+        $("statusMsg").textContent = "Membuat PNG...";
+        const canvas = await buatCanvasNota();
+        const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+        tampilkanPreview(blob);
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = namaFile("png");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        $("statusMsg").textContent = "PNG dipicu (cek Downloads atau tekan lama preview).";
+      } catch (err) {
+        $("statusMsg").textContent = "Gagal PNG: " + (err && err.message ? err.message : "error");
+      }
+    });
+
+    $("btnPDF").addEventListener("click", async () => {
+      try {
+        $("statusMsg").textContent = "Membuat PDF...";
+        const canvas = await buatCanvasNota();
+        const imgData = canvas.toDataURL("image/png");
+        const { jsPDF } = window.jspdf;
+
+        const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a6" });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const margin = 8;
+        const imgW = pageW - margin * 2;
+        const imgH = (canvas.height * imgW) / canvas.width;
+
+        pdf.addImage(imgData, "PNG", margin, margin, imgW, imgH);
+        pdf.save(namaFile("pdf"));
+        $("statusMsg").textContent = "PDF diunduh (cek folder Downloads).";
+      } catch (err) {
+        $("statusMsg").textContent = "Gagal PDF: " + (err && err.message ? err.message : "error");
+      }
+    });
+
+    ["nama", "wa", "paket", "status", "berat", "tarif"].forEach((id) => {
+      $(id).addEventListener("input", render);
+      $(id).addEventListener("change", render);
+    });
+
+    setTanggal();
+    render();
+  </script>
+</body>
+</html>
